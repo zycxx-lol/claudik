@@ -87,9 +87,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .stagger .item{animation:rise var(--d-slow) var(--ease-out) both;animation-delay:calc(var(--i,0) * 40ms * var(--sp))}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .txt-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.t1{display:flex;align-items:center;gap:6px;font-size:1.14em;font-weight:500;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t1{display:block;font-size:1.14em;font-weight:500;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .t1.miss{color:var(--danger)}
-.t2{display:flex;align-items:center;gap:6px;color:var(--on-surface-variant);font-size:1em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t2{display:block;color:var(--on-surface-variant);font-size:1em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t1 .lucide,.t2 .lucide{display:inline-block;vertical-align:-0.2em;width:1em;height:1em;margin-right:6px}
 .t2 .lucide{width:16px;height:16px}
 .end{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
 .tm{font-size:.86em;color:var(--on-surface-variant)}
@@ -258,7 +259,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .slider.chroma{background:linear-gradient(90deg,hsl(var(--seed-h,265) 15% 60%),hsl(var(--seed-h,265) 80% 55%))}
 .row-set{display:flex;align-items:center;gap:16px;min-height:52px;padding:0 4px;font-size:16px;cursor:pointer}
 .row-set .lucide{color:var(--on-surface-variant)}
-.row-set span{flex:1}
+.row-set > span:first-child{flex:1}
 .tg{width:52px;height:32px;border:2px solid var(--outline);border-radius:16px;background:var(--surface-highest);position:relative;padding:0;transition:background-color var(--d-med),border-color var(--d-med)}
 .tg span{position:absolute;top:50%;left:6px;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:var(--outline);transition:transform var(--d-med) var(--ease),width var(--d-med),height var(--d-med),margin var(--d-med),background-color var(--d-med)}
 .tg.on{background:var(--primary);border-color:var(--primary)}
@@ -1012,7 +1013,7 @@ function endDrag(e){
   const tab = dg.active ? tabAt(e.clientX) : dg.tab;
   dg = null;
   hideDrop();
-  if (!gesture) return;
+  if (!gesture){ if (tab !== S.tab) go(tab); return; }
   if (tab !== S.tab) go(tab); else moveInd();
 }
 dock.addEventListener('pointerup', endDrag);
