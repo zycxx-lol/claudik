@@ -1308,7 +1308,7 @@ document.addEventListener('click', e => {
     const a = cfg.dataset.cfg;
     if (a === 'export'){ $('cfg').value = JSON.stringify({look:S.look, anim:S.anim, theme:S.theme, motion:S.motion, enter:S.enter, notify:S.notify}, null, 2); toast('Настройки в поле выше'); }
     else if (a === 'import'){ try{ applyCfg($('cfg').value); toast('Настройки применены'); }catch(err){ toast('Не удалось принять JSON'); } }
-    else if (a === 'reset'){ S.look = {...LOOK_DEFAULT}; S.anim = {...ANIM_DEFAULT}; S.theme = 'system'; save(); renderAll(); toast('Сброшено к стандартным'); }
+    else if (a === 'reset'){ S.look = JSON.parse(JSON.stringify(LOOK_DEFAULT)); S.anim = {...ANIM_DEFAULT}; S.theme = 'system'; save(); renderAll(); toast('Сброшено к стандартным'); }
     return;
   }
   const kind = t.closest('[data-kind]'); if (kind){ newKind = kind.dataset.kind === 'group' ? 'group' : 'user'; document.querySelectorAll('#kindSeg button').forEach(b => { const on = b.dataset.kind === newKind; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); return; }
