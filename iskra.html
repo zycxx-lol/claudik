@@ -1,4 +1,4 @@
-<title>Искра — мессенджер</title>
+<title>EraGram — мессенджер</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -305,11 +305,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @keyframes spInL{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
 @keyframes spOutL{to{opacity:0;transform:translateX(-40px)}}
 @keyframes spOutR{to{opacity:0;transform:translateX(40px)}}
-.sp-in-r{animation:spInR var(--d-med) var(--ease-out) both}
-.sp-in-l{animation:spInL var(--d-med) var(--ease-out) both}
-.sp-out-l{animation:spOutL var(--d-fast) var(--ease) both}
-.sp-out-r{animation:spOutR var(--d-fast) var(--ease) both}
-.sp-in-r .card,.sp-in-l .card,.sp-in-r .prof-hero,.sp-in-l .prof-hero{animation:rise var(--d-slow) var(--ease-out) both}
+.sp-in-r{animation:spInR var(--d-med) var(--ease-out) backwards}
+.sp-in-l{animation:spInL var(--d-med) var(--ease-out) backwards}
+.sp-out-l{animation:spOutL var(--d-fast) var(--ease) backwards}
+.sp-out-r{animation:spOutR var(--d-fast) var(--ease) backwards}
+.sp-in-r .card,.sp-in-l .card,.sp-in-r .prof-hero,.sp-in-l .prof-hero{animation:rise var(--d-slow) var(--ease-out) backwards}
 .sp-in-r .card:nth-of-type(2),.sp-in-l .card:nth-of-type(2){animation-delay:calc(60ms * var(--sp))}
 .sp-in-r .card:nth-of-type(3),.sp-in-l .card:nth-of-type(3){animation-delay:calc(120ms * var(--sp))}
 
@@ -783,7 +783,7 @@ function sData(){
     </div>`;
 }
 function sAbout(){
-  return `<div class="card"><p style="margin:0">Искра — демо-интерфейс мессенджера в стиле Material You 3, Liquid Glass и других. Иконки Lucide.</p>
+  return `<div class="card"><p style="margin:0">EraGram — демо-интерфейс мессенджера в стиле Material You 3, Liquid Glass и других. Иконки Lucide.</p>
     <p style="margin:0;color:var(--on-surface-variant)">Заглушка без серверов: сообщения хранятся только в этом браузере, собеседники отвечают шаблонными фразами. Все чаты — демо-данные.</p></div>`;
 }
 let profId = null;
@@ -823,7 +823,7 @@ function navSettings(next, dir){
   };
   if (!S.anim.ui || !S.motion){ finish(); return; }
   page.classList.add(dir === 'fwd' ? 'sp-out-l' : 'sp-out-r');
-  setTimeout(finish, 170 / S.anim.speed);
+  setTimeout(finish, 180 / S.anim.speed);
 }
 function myCardInner(){
   return `<span class="av" style="--h:${S.me.hue}">${esc(initials(S.me.name))}</span>
