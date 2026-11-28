@@ -36,7 +36,7 @@ button{cursor:pointer;transition:transform .18s var(--ease),background-color .25
 button:active{transform:scale(.94)}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 [hidden]{display:none!important}
-.lucide{width:22px;height:22px;flex:none;stroke-width:1.9}
+.lucide{width:22px;height:22px;flex:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 
 /* Оболочка */
 .app{position:relative;height:100%;display:flex;flex-direction:column;background:var(--surface);overflow:hidden;transition:background-color .5s}
@@ -247,6 +247,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .preview .msgs-demo .msg{max-width:72%;font-size:13px;padding:7px 11px 6px}
 .cfg{width:100%;min-height:120px;border:1px solid var(--outline);border-radius:var(--r-sm);background:var(--surface);padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
 .note{color:var(--on-surface-variant);font-size:13px;padding:6px 16px 0}
+
+/* Контекстное меню чата: долгое нажатие */
+#ctx{position:absolute;inset:0;z-index:35;pointer-events:auto}
+#ctx.out{opacity:0;transition:opacity .2s}
+.ctx-scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--surface) 55%,transparent);backdrop-filter:blur(8px) saturate(1.1);-webkit-backdrop-filter:blur(8px);animation:fadeIn .25s var(--ease) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.ctx-item{position:absolute;margin:0;width:var(--w);border-radius:var(--r-md);background:var(--surface-low);box-shadow:0 14px 40px rgba(0,0,0,.3);pointer-events:none;animation:ctxLift .3s var(--ease-out) both}
+@keyframes ctxLift{from{transform:scale(.97)}to{transform:scale(1.02)}}
+.ctx-menu{position:absolute;min-width:250px;padding:8px 0;border-radius:var(--r-md);background:var(--surface-high);box-shadow:0 14px 40px rgba(0,0,0,.3);transform-origin:top left;animation:menuIn .3s var(--ease-out) both}
+.ctx-menu button{width:100%;display:flex;align-items:center;gap:16px;padding:12px 20px;border:0;background:none;text-align:left;font-size:15px}
+.ctx-menu button:hover{background:var(--surface-highest)}
+.ctx-menu button.danger{color:var(--danger)}
+.ctx-menu hr{border:0;height:1px;background:var(--outline);opacity:.25;margin:6px 0}
+.item.pressing{transform:scale(.97);background:var(--surface-low)}
 
 /* Режим без анимаций */
 .still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
@@ -842,9 +856,101 @@ function applyCfg(text){
   save(); renderAll();
 }
 
+/* Долгое нажатие на чат: плавающий пункт и меню действий */
+let lp = null, ctxOpenedAt = 0, ctxSuppress = false, pendingCtxId = null;
+const chatList = $('chatList');
+chatList.addEventListener('pointerdown', e => {
+  const it = e.target.closest('.item[data-open]'); if (!it) return;
+  lp = {id:e.pointerId, x:e.clientX, y:e.clientY, el:it, id_chat:it.dataset.open, t:null};
+  it.classList.add('pressing');
+  lp.t = setTimeout(() => {
+    const target = lp; lp = null;
+    ctxSuppress = true; setTimeout(() => ctxSuppress = false, 500);
+    target.el.classList.remove('pressing');
+    openCtx(target.el, target.id_chat);
+  }, 450);
+});
+chatList.addEventListener('pointermove', e => {
+  if (!lp || e.pointerId !== lp.id) return;
+  if (Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) cancelLp();
+});
+function cancelLp(){ if (!lp) return; clearTimeout(lp.t); lp.el.classList.remove('pressing'); lp = null; }
+chatList.addEventListener('pointerup', cancelLp);
+chatList.addEventListener('pointercancel', cancelLp);
+chatList.addEventListener('contextmenu', e => e.preventDefault());
+
+function closeCtx(){
+  const h = document.getElementById('ctx'); if (!h) return;
+  h.classList.add('out');
+  setTimeout(() => h.remove(), 200);
+}
+function openCtx(el, id){
+  const c = chatById(id); if (!c) return;
+  closeCtx();
+  pendingCtxId = id;
+  const app = $('app').getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const host = document.createElement('div');
+  host.id = 'ctx';
+  ctxOpenedAt = Date.now();
+  const clone = el.cloneNode(true);
+  clone.classList.remove('pressing'); clone.removeAttribute('data-open'); clone.removeAttribute('style');
+  clone.classList.add('ctx-item');
+  clone.style.setProperty('--w', r.width + 'px');
+  clone.style.left = (r.left - app.left) + 'px';
+  clone.style.top = (r.top - app.top) + 'px';
+  const menu = document.createElement('div');
+  menu.className = 'ctx-menu';
+  const rows = [
+    ['pin', c.pinned ? 'Открепить' : 'Закрепить', 'pin'],
+    ['read', c.unread ? 'Прочитано' : 'Отметить непрочитанным', c.unread ? 'mail-open' : 'mail'],
+    ['mute', c.muted ? 'Включить звук' : 'Выключить звук', c.muted ? 'bell' : 'bell-off'],
+    ['clear', 'Очистить историю', 'eraser'],
+    null,
+    ['delete', 'Удалить чат', 'trash-2', 'danger']
+  ];
+  menu.innerHTML = rows.map(row => row === null ? '<hr>' :
+    `<button class="${row[3] || ''}" data-ctx="${row[0]}">${ic(row[2])}<span>${row[1]}</span></button>`).join('');
+  host.innerHTML = `<div class="ctx-scrim" data-ctx-close></div>`;
+  host.appendChild(clone);
+  host.appendChild(menu);
+  $('app').appendChild(host);
+  icons();
+  // Размещаем меню под пунктом или над ним, если снизу мало места
+  const mh = menu.offsetHeight, bottomLimit = app.height - 110;
+  let top = (r.bottom - app.top) + 10;
+  if (top + mh > bottomLimit) top = (r.top - app.top) - mh - 10;
+  menu.style.top = Math.max(12, top) + 'px';
+  menu.style.left = Math.max(12, Math.min(r.left - app.left, app.width - 262)) + 'px';
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+function ctxAction(a, id){
+  const c = chatById(id); if (!c) return;
+  if (a === 'pin') c.pinned = !c.pinned;
+  else if (a === 'read') c.unread = c.unread ? 0 : 1;
+  else if (a === 'mute') c.muted = !c.muted;
+  else if (a === 'clear'){ c.msgs = []; delete SHOWN[c.id]; }
+  else if (a === 'delete'){
+    const host = document.getElementById('ctx');
+    const btn = host && host.querySelector('[data-ctx="delete"]');
+    if (btn && btn.dataset.armed !== '1'){ btn.dataset.armed = '1'; btn.querySelector('span').textContent = 'Нажмите ещё раз, чтобы удалить'; return; }
+    closeCtx(); S.chats = S.chats.filter(x => x !== c); if (S.activeId === c.id) S.activeId = null; save(); renderAll(); toast('Чат удалён'); return;
+  }
+  closeCtx(); save(); renderAll();
+}
+
 /* Обработчики */
 document.addEventListener('click', e => {
   const t = e.target;
+  if (ctxSuppress){ e.preventDefault(); e.stopPropagation(); return; }
+  const cx = t.closest('#ctx');
+  if (cx){
+    if (Date.now() - ctxOpenedAt < 400) return;
+    const btn = t.closest('[data-ctx]');
+    if (btn){ ctxAction(btn.dataset.ctx, pendingCtxId); return; }
+    if (t.closest('[data-ctx-close]')) closeCtx();
+    return;
+  }
   const dk = t.closest('.dk'); if (dk){ go(dk.dataset.tab); return; }
   const chip = t.closest('.chip'); if (chip){ folder = chip.dataset.f; renderChats(); icons(); return; }
   const open = t.closest('[data-open]'); if (open){ openChat(open.dataset.open); return; }
